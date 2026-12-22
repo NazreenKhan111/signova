@@ -1,90 +1,179 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#6d28d9">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signova AI</title>
 <style>
-:root{color-scheme:light dark;--bg:#f5f3ff;--fg:#1e1b4b;--card:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#171433;--fg:#f5f3ff;--card:#26214d}}
-body{margin:0 auto;max-width:480px;padding:12px;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:24px;background:#1e1b4b}
-button{min-height:46px;margin:4px 2px;padding:0 16px;border:0;border-radius:23px;background:#6d28d9;color:#fff;font:inherit}
-input,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #a78bfa;border-radius:12px;background:var(--card);color:var(--fg);font:inherit}
-#status{font-size:22px;font-weight:600}
-li{margin:8px 0}
+:root{--bg:#140b2e;--fg:#f7f3ff;--sub:#c4b5fd;--card:#ffffff14;--line:#ffffff24}
+body.light{--bg:#f6f1ff;--fg:#24104f;--sub:#6d55a8;--card:#ffffffcc;--line:#7c3aed26}
+*{box-sizing:border-box}
+body{margin:0;padding:16px 16px 100px;font:15px system-ui,sans-serif;color:var(--fg);min-height:100vh;background:radial-gradient(circle at 100% 0,#db277755,transparent 45%),radial-gradient(circle at 0 40%,#2563eb40,transparent 45%),var(--bg)}
+section{display:none;animation:in .25s}section.on{display:block}@keyframes in{from{opacity:0}}
+h1{font-size:26px;margin:8px 0}h2{font-size:17px;margin:20px 0 8px}p{color:var(--sub);line-height:1.5}
+.card{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:8px 0;color:var(--fg);text-align:left;font:inherit}
+#stats .card,#recent .card,#list .card{white-space:pre-line}
+.hero{background:linear-gradient(135deg,#6d28d9,#a855f7,#ec4899);color:#fff;border:0;padding:22px;font-size:20px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0;min-height:96px}.big{font-size:28px;display:block}
+.btn{border:0;border-radius:14px;background:#7c3aed;color:#fff;padding:12px 16px;margin:4px 2px;font:600 14px system-ui}
+input,textarea,select{width:100%;padding:13px;margin:5px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
+option{color:#000}
+video,canvas{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:24px;background:#0d0620;border:2px solid #a855f7}
+canvas{aspect-ratio:1}
+#status{text-align:center;font-size:20px;font-weight:700;color:var(--fg)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;color:var(--sub);padding:10px 0;font:12px system-ui}
+nav button span{display:block;font-size:21px}nav button.on{color:var(--fg);font-weight:700}
+#splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:linear-gradient(160deg,#4c1d95,#be185d);color:#fff;font-size:30px;font-weight:800;animation:out .5s 1.4s forwards}
+@keyframes out{to{opacity:0;visibility:hidden}}
 </style></head><body>
-<h1>Signova AI</h1>
-<video id="v" muted playsinline></video>
-<p id="status" role="status">Start camera press pannunga</p>
-<button id="start">Start camera</button><button id="flip">Front / back</button>
-<textarea id="out" rows="3" placeholder="Sign text inga varum" aria-label="Recognized text"></textarea>
-<button id="speak">Speak</button><button id="mic">Voice to text</button><button id="save">Save</button><button id="clear">Clear</button>
-<h2>Sign kathu kudunga</h2>
-<input id="name" placeholder="Sign name (Hello, வணக்கம், A)">
-<button id="rec">Record 30 samples</button><button id="wipe">Delete this sign</button>
-<p id="signs"></p>
-<h2>History</h2><ul id="list"></ul>
-<script type="module">
-const $=id=>document.getElementById(id), video=$("v"), say=t=>$("status").textContent=t;
-const read=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
-const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{say("Phone storage-la save aagala")}};
-let samples=read("samples"), history=read("history"), model, stream, facing="user", recording=0, last="", same=0, timer;
+<div id="splash">🤟<br>Signova AI</div>
 
-function draw(){
-  const n={};samples.forEach(s=>n[s.l]=(n[s.l]||0)+1);
-  $("signs").textContent=Object.entries(n).map(([l,c])=>`${l} (${c})`).join(", ")||"Innum sign record pannala";
-  $("list").replaceChildren(...history.map(h=>{const li=document.createElement("li");li.textContent=`${h.t} (${h.d})`;return li}));
+<section id="home" class="on">
+<p id="hello"></p><h1 data-t="tag"></h1>
+<button class="card hero" data-go="rec">📷 <span data-t="live"></span> ›</button>
+<div class="grid" id="stats"></div>
+<h2 data-t="recent"></h2><div id="recent"></div>
+</section>
+
+<section id="explore"><h1 data-t="explore"></h1><div class="grid">
+<button class="card" data-go="sign"><span class="big">✋</span><b data-t="t2s"></b></button>
+<button class="card" data-go="rec"><span class="big">📝</span><b data-t="s2t"></b></button>
+<button class="card" data-go="dict"><span class="big">📖</span><b data-t="dict"></b></button>
+<button class="card" data-go="hist"><span class="big">🕘</span><b data-t="hist"></b></button>
+</div></section>
+
+<section id="rec"><h1 data-t="live"></h1>
+<video id="v" muted playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<p id="status"></p>
+<button class="btn" id="start" data-t="start"></button><button class="btn" id="stop" data-t="stop"></button><button class="btn" id="flip">🔄</button>
+<textarea id="out" rows="3"></textarea>
+<button class="btn" id="speak">🔊</button><button id="mic" hidden></button><button class="btn" id="save" data-t="save"></button><button class="btn" id="clear" data-t="clear"></button>
+<h2 data-t="teach"></h2><input id="name"><button class="btn" id="record" data-t="record"></button>
+</section>
+
+<section id="sign"><h1 data-t="t2s"></h1><input id="text"><button class="btn" id="play">▶</button><button class="btn" id="pause">⏸</button>
+<canvas id="c1" width="600" height="600"></canvas><p id="word"></p></section>
+
+<section id="dict"><h1 data-t="dict"></h1><input id="find"><canvas id="c2" width="600" height="600"></canvas><div id="signs"></div></section>
+
+<section id="hist"><h1 data-t="hist"></h1><div id="list"></div><button class="btn" id="wipe" data-t="clear"></button></section>
+
+<section id="learn"><h1 data-t="quiz"></h1><p id="qmsg"></p><canvas id="c3" width="600" height="600"></canvas><div class="grid" id="opts"></div>
+<button class="btn" id="next" data-t="next"></button></section>
+
+<section id="profile"><h1 data-t="profile"></h1><input id="user">
+<select id="lang"><option value="0">English</option><option value="1">தமிழ்</option></select>
+<button class="btn" id="theme" data-t="theme"></button>
+<div class="card"><b data-t="about"></b><p data-t="aboutText"></p></div></section>
+
+<nav id="nav"></nav>
+<script type="module">
+const $=id=>document.getElementById(id), video=$("v");
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{say(T("full"))}};
+let samples=get("samples",[]),history=get("history",[]),favs=get("favs",[]),quiz=get("quiz",{right:0,total:0}),set=get("set",{lang:0,light:false,user:""});
+const W={tag:["Signs to words, words to signs","சைகை ↔ சொல்"],hi:["Welcome","வரவேற்கிறோம்"],live:["Live recognition","நேரடி சைகை அறிதல்"],explore:["Explore","ஆராய்க"],home:["Home","முகப்பு"],recog:["Recognize","அறிதல்"],learn:["Learn","கற்க"],profile:["Profile","சுயவிவரம்"],t2s:["Text to Sign","உரை → சைகை"],s2t:["Sign to Text","சைகை → உரை"],dict:["My dictionary","என் அகராதி"],hist:["History","வரலாறு"],recent:["Recent translations","சமீபத்தியவை"],start:["Start camera","கேமரா தொடங்கு"],stop:["Stop","நிறுத்து"],save:["Save","சேமி"],clear:["Clear","அழி"],teach:["Teach a new sign","புதிய சைகை கற்றுக்கொடு"],record:["Record 30 samples","30 மாதிரிகள் பதிவு"],quiz:["Sign quiz","சைகை வினாடி வினா"],next:["Next question","அடுத்த கேள்வி"],theme:["Light / dark","ஒளி / இருள்"],about:["About and help","பற்றி & உதவி"],aboutText:["Record your own signs, then recognize them. Still poses only; accuracy is not measured. Needs internet.","உங்கள் சைகைகளைப் பதிவு செய்து அறியலாம். நிலையான சைகைகள் மட்டும்; துல்லியம் அளவிடப்படவில்லை. இணையம் தேவை."],
+empty:["Nothing here yet","இன்னும் எதுவும் இல்லை"],ready:["Press Start camera","கேமராவைத் தொடங்கவும்"],loading:["Loading…","ஏற்றுகிறது…"],show:["Show your hand","கையைக் காட்டவும்"],unknown:["Sign not recognized","சைகை அறியப்படவில்லை"],done:["Sign saved","சைகை சேமிக்கப்பட்டது"],need:["Start the camera and type a sign name","கேமராவைத் தொடங்கி பெயரை உள்ளிடவும்"],denied:["Allow camera permission in phone settings","கேமரா அனுமதி வழங்கவும்"],full:["Could not save","சேமிக்க முடியவில்லை"],two:["Record at least 2 signs first","முதலில் 2 சைகைகள் பதிவு செய்யவும்"],which:["Which sign is this?","இது எந்த சைகை?"],right:["Correct","சரி"],wrong:["Wrong. It was","தவறு. சரியானது"],missing:["No recorded sign for","பதிவு இல்லை"],signs:["Signs","சைகைகள்"],saved:["Saved","சேமித்தவை"],score:["Quiz score","மதிப்பெண்"],fav:["Favourites","விருப்பங்கள்"],type:["Type words you have recorded","பதிவு செய்த சொற்களை எழுதவும்"],find:["Search signs","தேடுக"],name:["Sign name","சைகை பெயர்"],you:["Your name","உங்கள் பெயர்"]};
+const T=k=>W[k][set.lang], say=t=>$("status").textContent=t;
+const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;if(fn)e.onclick=fn;return e};
+const labels=()=>[...new Set(samples.map(s=>s.l))];
+const sampleOf=l=>{const a=samples.filter(s=>s.l===l);return a[a.length>>1]};
+
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function draw(id,s){
+  const c=$(id),g=c.getContext("2d");g.clearRect(0,0,600,600);if(!s)return;
+  const hands=[0,63].map(o=>s.f.slice(o,o+63)).filter(h=>h.some(x=>x)).map(h=>Array.from({length:21},(_,i)=>[h[i*3]*(s.a||.75),h[i*3+1]]));
+  const all=hands.flat(),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+  const w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,k=480/Math.max(w,h,.01);
+  const P=p=>[(p[0]-x0-w/2)*k+300,(p[1]-y0-h/2)*k+300];
+  g.strokeStyle="#c084fc";g.fillStyle="#f9a8d4";g.lineWidth=14;g.lineCap="round";
+  for(const hd of hands){for(const [a,b] of BONES){g.beginPath();g.moveTo(...P(hd[a]));g.lineTo(...P(hd[b]));g.stroke()}
+    for(const p of hd){g.beginPath();g.arc(...P(p),11,0,7);g.fill()}}
 }
+function render(){
+  document.body.classList.toggle("light",set.light);
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T(e.dataset.t));
+  $("hello").textContent=`${T("hi")} ${set.user} 👋`;
+  $("text").placeholder=T("type");$("find").placeholder=T("find");$("name").placeholder=T("name");$("user").placeholder=T("you");
+  $("stats").replaceChildren(...[["🤟",labels().length,"signs"],["📝",history.length,"saved"],["🏆",`${quiz.right}/${quiz.total}`,"score"],["⭐",favs.length,"fav"]].map(([i,n,k])=>el("div","card",`${i} ${n}\n${T(k)}`)));
+  const rows=a=>a.length?a.map(x=>el("div","card",`${x.t}\n${x.d}`)):[el("p","",T("empty"))];
+  $("recent").replaceChildren(...rows(history.slice(0,3)));$("list").replaceChildren(...rows(history));
+  const q=$("find").value.toLowerCase(), found=labels().filter(l=>l.toLowerCase().includes(q)).sort((a,b)=>favs.includes(b)-favs.includes(a));
+  $("signs").replaceChildren(...(found.length?found.map(l=>{const d=el("div","card",l+" ",()=>draw("c2",sampleOf(l)));
+    d.append(el("button","btn",favs.includes(l)?"★":"☆",e=>{e.stopPropagation();favs=favs.includes(l)?favs.filter(x=>x!==l):[...favs,l];put("favs",favs);render()}),
+      el("button","btn","🗑",e=>{e.stopPropagation();samples=samples.filter(s=>s.l!==l);favs=favs.filter(x=>x!==l);put("samples",samples);put("favs",favs);draw("c2");render()}));return d}):[el("p","",T("empty"))]));
+}
+document.querySelectorAll(".card,.grid").forEach(e=>e.style.whiteSpace="pre-line");
+const TABS=[["home","🏠","home"],["explore","🧭","explore"],["rec","📷","recog"],["learn","🎓","learn"],["profile","👤","profile"]];
+function go(id){
+  if(id!=="rec")stop();clearInterval(player);
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+  $("nav").replaceChildren(...TABS.map(([p,i,k])=>{const b=el("button",p===id?"on":"",T(k),()=>go(p));b.prepend(el("span","",i));return b}));
+  render();if(id==="learn")ask();scrollTo(0,0);
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+let model,stream,timer,facing="user",left=0,target="",last="",same=0,run=0,player;
 function features(r){
   if(!r.landmarks.length)return null;
-  const o=r.landmarks[0][0], out=Array(126).fill(0);
-  r.landmarks.forEach((hand,h)=>{const s=r.handedness[h][0].categoryName==="Left"?0:1;
-    hand.forEach((p,i)=>out.splice(s*63+i*3,3,p.x-o.x,p.y-o.y,p.z-o.z))});
-  const m=Math.max(...out.map(Math.abs))||1;
-  return out.map(x=>+(x/m).toFixed(4));
+  const o=r.landmarks[0][0],out=Array(126).fill(0);
+  r.landmarks.forEach((hand,h)=>{const s=r.handedness[h][0].categoryName==="Left"?0:1;hand.forEach((p,i)=>out.splice(s*63+i*3,3,p.x-o.x,p.y-o.y,p.z-o.z))});
+  const m=Math.max(...out.map(Math.abs))||1;return out.map(x=>+(x/m).toFixed(4));
 }
 function classify(f){
-  const near=samples.map(s=>({l:s.l,d:Math.hypot(...s.f.map((x,i)=>x-f[i]))})).sort((a,b)=>a.d-b.d).slice(0,5);
-  const votes={};near.filter(n=>n.d<1.1).forEach(n=>votes[n.l]=(votes[n.l]||0)+1);
-  const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
-  return best&&best[1]>=4?best[0]:null;
+  const votes={};samples.map(s=>({l:s.l,d:Math.hypot(...s.f.map((x,i)=>x-f[i]))})).sort((a,b)=>a.d-b.d).slice(0,5).filter(n=>n.d<1.1).forEach(n=>votes[n.l]=(votes[n.l]||0)+1);
+  const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];return best&&best[1]>=4?best:null;
 }
 function tick(){
   const f=features(model.detectForVideo(video,performance.now()));
-  if(!f){last="";same=0;if(!recording)say("Kai-a kaminga")}
-  else if(recording){
-    samples.push({l:$("name").value.trim(),f});recording--;say(`Recording… ${30-recording}/30`);
-    if(!recording){write("samples",samples);draw();say("Record aachu")}
-  }else{
-    const l=classify(f);say(l||"Sign theriyala");
-    same=l&&l===last?same+1:0;last=l;
-    if(same===5)$("out").value+=l+" ";
-  }
+  if(!f){last="";same=0;if(!left)say(T("show"))}
+  else if(left){samples.push({l:target,f,a:video.videoWidth/video.videoHeight});say(`${31-left}/30`);if(!--left){put("samples",samples);say(T("done"));render()}}
+  else{const b=classify(f),l=b&&b[0];say(b?`${l} (${b[1]}/5)`:T("unknown"));same=l&&l===last?same+1:0;last=l;if(same===5)$("out").value+=l+" "}
   timer=setTimeout(tick,200);
 }
+function stop(){run++;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;if(left){left=0;put("samples",samples)}say(T("ready"))}
 async function start(){
+  stop();const me=run;say(T("loading"));
   try{
-    say("Loading…");clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());
-    if(!model){
-      const base="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-      const {FilesetResolver,HandLandmarker}=await import(base+"/vision_bundle.mjs");
-      model=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(base+"/wasm"),{runningMode:"VIDEO",numHands:2,
-        baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"}});
-    }
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
-    video.srcObject=stream;await video.play();
-    video.style.transform=facing==="user"?"scaleX(-1)":"";
-    clearTimeout(timer);tick();
-  }catch(e){say(e.name==="NotAllowedError"?"Camera permission allow pannunga":"Start aagala: "+e.message)}
+    if(!model){const base="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+      const m=await import(base+"/vision_bundle.mjs");
+      model=await m.HandLandmarker.createFromOptions(await m.FilesetResolver.forVisionTasks(base+"/wasm"),{runningMode:"VIDEO",numHands:2,baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"}})}
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
+    if(me!==run)return s.getTracks().forEach(t=>t.stop());
+    stream=s;video.srcObject=s;await video.play();video.style.transform=facing==="user"?"scaleX(-1)":"";tick();
+  }catch(e){say(e.name==="NotAllowedError"?T("denied"):e.message)}
 }
-$("start").onclick=start;
+$("start").onclick=start;$("stop").onclick=stop;
 $("flip").onclick=()=>{facing=facing==="user"?"environment":"user";start()};
-$("rec").onclick=()=>{if(!stream||!$("name").value.trim())return say("Camera start panni, sign name type pannunga");recording=30};
-$("wipe").onclick=()=>{samples=samples.filter(s=>s.l!==$("name").value.trim());write("samples",samples);draw()};
-$("speak").onclick=()=>{const u=new SpeechSynthesisUtterance($("out").value);u.lang=/[\u0B80-\u0BFF]/.test(u.text)?"ta-IN":"en-IN";speechSynthesis.cancel();speechSynthesis.speak(u)};
-$("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say("Indha browser-la voice support illa");
-  const r=new R();r.lang="en-IN";r.onresult=e=>$("out").value+=e.results[0][0].transcript+" ";r.onerror=e=>say("Mic error: "+e.error);r.start();say("Pesunga…")};
-$("save").onclick=()=>{const t=$("out").value.trim();if(!t)return;history.unshift({t,d:new Date().toLocaleString()});write("history",history);draw()};
+$("record").onclick=()=>{target=$("name").value.trim();if(!stream||!target)return say(T("need"));left=30};
+$("save").onclick=()=>{const t=$("out").value.trim();if(!t)return;history.unshift({t,d:new Date().toLocaleString()});put("history",history);render()};
 $("clear").onclick=()=>$("out").value="";
-draw();
+$("wipe").onclick=()=>{history=[];put("history",history);render()};
+
+let queue=[],pos=0,source=null;
+$("play").onclick=()=>{
+  clearInterval(player);const text=$("text").value.trim().toLowerCase();
+  if(text!==source||pos>=queue.length){source=text;pos=0;queue=[];const words=text.split(/\s+/).filter(Boolean);
+    for(let i=0;i<words.length;){let n=words.length-i,l;for(;n>0;n--){l=labels().find(x=>x.toLowerCase()===words.slice(i,i+n).join(" "));if(l)break}
+      queue.push(l?{l}:{miss:words[i]});i+=l?n:1}}
+  const step=()=>{const q=queue[pos++];if(!q)return clearInterval(player);draw("c1",q.l&&sampleOf(q.l));$("word").textContent=q.l||`${T("missing")}: ${q.miss}`};
+  step();player=setInterval(step,1500);
+};
+$("pause").onclick=()=>clearInterval(player);
+
+function ask(){
+  const all=labels();$("opts").replaceChildren();draw("c3");
+  if(all.length<2)return $("qmsg").textContent=T("two");
+  const mix=a=>a.sort(()=>Math.random()-.5),answer=all[Math.random()*all.length|0];let done=false;
+  draw("c3",sampleOf(answer));$("qmsg").textContent=T("which");
+  $("opts").replaceChildren(...mix([answer,...mix(all.filter(l=>l!==answer)).slice(0,3)]).map(l=>el("button","card",l,()=>{
+    if(done)return;done=true;quiz.total++;if(l===answer)quiz.right++;put("quiz",quiz);
+    $("qmsg").textContent=l===answer?`✅ ${T("right")}`:`❌ ${T("wrong")}: ${answer}`})));
+}
+$("next").onclick=ask;
+$("find").oninput=render;
+$("lang").value=set.lang;$("user").value=set.user;
+const keep=()=>{put("set",set);go("profile")};
+$("lang").onchange=e=>{set.lang=+e.target.value;keep()};
+$("user").onchange=e=>{set.user=e.target.value.trim();keep()};
+$("theme").onclick=()=>{set.light=!set.light;keep()};
+go("home");
 </script></body></html>
