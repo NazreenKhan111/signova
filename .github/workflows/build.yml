@@ -16,8 +16,9 @@ jobs:
           cp main.dart app/lib/main.dart
           mkdir app/assets && cp index.html app/assets/
           cd app
-          flutter pub add webview_flutter webview_flutter_android permission_handler flutter_tts
+          flutter pub add webview_flutter webview_flutter_android permission_handler:^11.4.0 flutter_tts
           sed -i 's/^flutter:$/flutter:\n  assets:\n    - assets\/index.html/' pubspec.yaml
+          sed -i 's/flutter.compileSdkVersion/36/' android/app/build.gradle.kts
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.INTERNET"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries><application|' $M
           sed -i 's|android:label="signova_ai"|android:label="Signova AI"|' $M
